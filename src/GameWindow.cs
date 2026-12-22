@@ -24,6 +24,9 @@ namespace RoombaGame
         public GameWindow()
         {
             Text = "Roomba - The Great Clean-Up";
+            // taskbar and Alt+Tab show the window's icon, so take the one build.bat put into the exe
+            try { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
+            catch (ArgumentException) { } // network paths are not supported; the default icon stays
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual;
             Bounds = System.Windows.Forms.Screen.PrimaryScreen.Bounds;

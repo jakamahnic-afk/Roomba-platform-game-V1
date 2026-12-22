@@ -61,7 +61,8 @@ The title screen offers "Continue" for an unfinished run, and "High scores" list
 
 ## For developers
 
-The game is built by `build.bat` from the files in `src\` (C# 5, .NET Framework 4).
+The game is built by `build.bat` from the files in `src\` (C# 5, .NET Framework 4), with `roomba.ico` as the exe icon.
+`tools\MakeIcon.cs` draws the icon; its header says how to redraw it.
 The test switches need a console build so their output shows. In Command Prompt, in the project folder:
 
 ```bat
