@@ -36,7 +36,7 @@ Close the game before building again.
 
 Vacuum every speck in a level to open the boss door, then beat the boss to earn an upgrade.
 When the dust bin is full, empty it at a home base (ENTER). There are three per level, and driving past one sets a checkpoint.
-Purple grime is stuck fast: stand on it and hold Down (turbo suction) until it comes off. It fills the bin four times as much as a speck.
+Purple grime holds up a goo wall that closes the way. Stand on the blob and hold Down (turbo suction) until it comes off and the wall melts. It takes 20 places in the dust bin.
 Cobwebs must be shot; stains need the water shots or a mop-over from level 4 on.
 Quitting in the middle of a level restarts that level next time.
 
@@ -59,6 +59,7 @@ Bonus stages (between the levels, can be skipped from the pause menu):
 
 Number locks: press Enter on the tiles (1 to 5) until the right count of numbers adds up to the target.
 Each level has one lock on a door and one on a bonus chest, plus three golden socks to find.
+Solving a chest's lock opens it; drive back to it and press Enter to pick up the treasure (1000 points and a full battery).
 
 ## Scores
 

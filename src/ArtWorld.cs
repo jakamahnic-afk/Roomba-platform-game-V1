@@ -20,32 +20,6 @@ namespace RoombaGame
             r.RoundRect(x - 36 * s, y - 2 * s, 138 * s, 28 * s, 14 * s, c);
         }
 
-        private static void Window(Renderer r, float x, float y, float w, float h, bool night, float time)
-        {
-            r.RoundRect(x - 16, y - 16, w + 32, h + 32, 30, night ? H(0x6B54A8) : H(0xFFFFFF, 0.95f));
-            r.RoundRectV(x, y, w, h, 18, night ? H(0x1B1650) : H(0x8FD6FF), night ? H(0x4B3A8E) : H(0xD9F4FF));
-            if (night)
-            {
-                float mx = x + w * 0.66f, my = y + h * 0.34f;
-                r.Glow(mx, my, 150, H(0xFFF3B0, 0.45f));
-                r.Orb(mx, my, 56, H(0xFFFCE0), H(0xFFE08A));
-                r.Circle(mx - 18, my - 8, 9, H(0xF2D070, 0.7f)); r.Circle(mx + 16, my + 18, 13, H(0xF2D070, 0.7f));
-                for (int i = 0; i < 14; i++)
-                    r.Sparkle(x + 20 + Hash(i) * (w - 40), y + 20 + Hash(i + 40) * (h - 40), 4 + 6 * Math.Abs(Sin(time * 1.5f + i)), H(0xFFFFFF, 0.85f));
-            }
-            else
-            {
-                r.Glow(x + w * 0.76f, y + h * 0.24f, 90, H(0xFFF08A, 0.9f));
-                r.Circle(x + w * 0.76f, y + h * 0.24f, 32, H(0xFFE34D));
-                float drift = (time * 12) % (w - 130);
-                Cloud(r, x + 40 + drift, y + h * 0.45f, 0.8f, H(0xFFFFFF, 0.92f));
-                r.Fan(x + w * 0.3f, y + h, w * 0.36f, h * 0.3f, 3.14159f, 6.28318f, H(0x9BE38E));
-                r.Fan(x + w * 0.74f, y + h, w * 0.3f, h * 0.22f, 3.14159f, 6.28318f, H(0x7FD682));
-            }
-            r.Rect(x + w / 2 - 6, y, 12, h, night ? H(0x6B54A8) : H(0xFFFFFF, 0.95f));
-            r.Rect(x, y + h / 2 - 6, w, 12, night ? H(0x6B54A8) : H(0xFFFFFF, 0.95f));
-        }
-
         private static void Plant(Renderer r, float x, float y, float time)
         {
             for (int i = 0; i < 7; i++)
@@ -56,7 +30,8 @@ namespace RoombaGame
             r.Quad(x - 48, y - 70, x + 48, y - 70, x + 34, y, x - 34, y, H(0xFFA58A));
             r.RoundRect(x - 56, y - 84, 112, 24, 10, H(0xFFBDA6));
             r.Arc(x - 14, y - 40, 7, 3.6f, 5.9f, 4, H(0x8A4A55)); r.Arc(x + 14, y - 40, 7, 3.6f, 5.9f, 4, H(0x8A4A55));
-            r.Arc(x, y - 34, 8, 0.5f, 2.6f, 4, H(0x8A4A55));
+            if (shine >= 1) r.Ellipse(x, y - 30, 9, 7, H(0x8A4A55)); // delighted
+            else r.Arc(x, y - 34, 8, 0.5f, 2.6f, 4, H(0x8A4A55));
         }
 
         private static void CatPicture(Renderer r, float x, float y, int variant)
@@ -94,7 +69,7 @@ namespace RoombaGame
                     if (i % 2 == 1)
                     {
                         uint c = colours[(i / 2 + (int)((sx + offset) / span + 1000)) % 5];
-                        float glow = 0.35f + 0.25f * Sin(time * 3 + i + sx * 0.01f);
+                        float glow = (0.25f + 0.35f * shine) * (0.8f + 0.2f * Sin(time * 3 + i + sx * 0.01f));
                         r.Glow(x0, y0 + 16, 34, C.Alpha(c, glow));
                         r.Ellipse(x0, y0 + 14, 8, 12, c);
                         r.Circle(x0 - 2, y0 + 10, 2.5f, C.White);
@@ -102,8 +77,9 @@ namespace RoombaGame
                 }
         }
 
-        public static void Background(Renderer r, Theme theme, float camX, float camY, float time)
+        public static void Background(Renderer r, Theme theme, float camX, float camY, float time, float clean)
         {
+            shine = clean;
             r.ResetCamera();
             float w = r.ViewW;
             uint top, bottom;
@@ -122,137 +98,45 @@ namespace RoombaGame
             const float cell = 150;
             float ox = -((camX * 0.2f) % (cell * 2)), oy = (drop * 0.6f) % cell;
             for (int ix = -1; ix < w / cell + 3; ix++)
+            {
+                float px = ox + ix * cell;
+                bool odd = ix % 2 != 0;
+                if (theme == Theme.Living) r.Rect(px - 38, 0, 76, 1080, H(0xFFFFFF, 0.11f));
+                if (theme == Theme.Attic) r.Rect(px, 0, 4, 1080, H(0x1E1650, 0.35f)); // wall planks
                 for (int iy = -2; iy < 1080 / cell + 1; iy++)
                 {
-                    float px = ox + ix * cell, py = oy + iy * cell + (ix % 2 == 0 ? 0 : cell / 2);
+                    float py = oy + iy * cell + (odd ? cell / 2 : 0);
+                    bool other = ((iy & 1) == 0) != odd;
                     switch (theme)
                     {
-                        case Theme.Living: r.Heart(px, py, 14, H(0xFFFFFF, 0.33f)); break;
-                        case Theme.Kitchen: r.RoundRect(px - 70, py - 70, 140, 140, 18, H(0xFFFFFF, 0.2f)); break;
-                        case Theme.Bathroom: r.RoundRect(px - 72, py - 72, 144, 144, 12, H(0xFFFFFF, 0.24f)); break;
+                        case Theme.Living:
+                            if (other) r.Heart(px, py, 14, H(0xFFFFFF, 0.34f)); else r.Circle(px, py, 5, H(0xFFFFFF, 0.3f));
+                            break;
+                        case Theme.Kitchen:
+                            if (other)
+                            {
+                                r.Line(px - 9, py + 6, px + 2, py - 16, 2.5f, H(0x7FC6A8, 0.5f)); r.Line(px + 11, py + 8, px + 2, py - 16, 2.5f, H(0x7FC6A8, 0.5f));
+                                r.Ellipse(px + 10, py - 17, 9, 5, -0.4f, H(0x8FD6B8, 0.55f));
+                                r.Circle(px - 9, py + 9, 9, H(0xFF9FB6, 0.4f)); r.Circle(px + 11, py + 11, 9, H(0xFF9FB6, 0.4f));
+                            }
+                            else r.Sparkle(px, py, 9, H(0xFFFFFF, 0.5f));
+                            break;
+                        case Theme.Bathroom:
+                            r.Fan(px, py, 74, 74, 0, 3.14159f, H(0xFFFFFF, 0.15f));
+                            r.Arc(px, py, 74, 0, 3.14159f, 3, H(0xFFFFFF, 0.3f));
+                            break;
                         case Theme.Garage:
-                            r.RoundRect(px - 72, py - 34, 144, 66, 10, H(0xFFFFFF, 0.09f)); r.RoundRect(px - 2, py + 40, 144, 66, 10, H(0x3D2E70, 0.09f)); break;
-                        default: r.Sparkle(px, py, 6 + 5 * Math.Abs(Sin(time + ix * 2 + iy * 3)), H(0xFFFFFF, 0.3f)); break;
+                            r.RoundRect(px - 72, py - 34, 144, 66, 10, H(0xFFFFFF, 0.09f)); r.RoundRect(px - 2, py + 40, 144, 66, 10, H(0x3D2E70, 0.09f));
+                            if (((ix * 3 + iy) % 7 + 7) % 7 == 0) r.Star(px, py, 22, 5, 0.5f, 0, H(0xFFFFFF, 0.12f));
+                            break;
+                        default:
+                            if (((ix * 5 + iy * 3) % 6 + 6) % 6 == 0) r.Ellipse(px + 70, py, 8, 13, H(0x1E1650, 0.3f)); // a knot
+                            break;
                     }
                 }
-
-            // large scenery, parallax 0.4
-            const float spacing = 640;
-            float scroll = camX * 0.4f;
-            int first = (int)Math.Floor(scroll / spacing) - 1;
-            for (int i = first; i < first + (int)(w / spacing) + 3; i++)
-            {
-                float x = i * spacing - scroll + 160;
-                float floor = 940 + drop;
-                int pick = ((i % 4) + 4) % 4;
-                switch (theme)
-                {
-                    case Theme.Living:
-                        if (pick == 0) Window(r, x, 280 + drop, 320, 360, false, time);
-                        else if (pick == 1) { CatPicture(r, x + 90, 380 + drop, i); CatPicture(r, x + 290, 470 + drop, i + 1); Plant(r, x + 190, floor, time); }
-                        else if (pick == 2)
-                        {
-                            r.Line(x + 150, floor, x + 150, 460 + drop, 14, H(0xB98A72));
-                            r.Glow(x + 150, 460 + drop, 250, H(0xFFF2A8, 0.55f));
-                            r.Quad(x + 100, 390 + drop, x + 200, 390 + drop, x + 240, 490 + drop, x + 60, 490 + drop, H(0xFFD98A), H(0xFFD98A), H(0xFFB46A), H(0xFFB46A));
-                        }
-                        else
-                        {
-                            r.RoundRect(x, 420 + drop, 340, 520, 24, H(0xDB9C7C, 0.75f));
-                            for (int s = 0; s < 3; s++)
-                            {
-                                float sy = 560 + s * 150 + drop;
-                                for (int k = 0; k < 9; k++)
-                                {
-                                    uint[] books = { H(0xFF9AAE), H(0x9AD4FF), H(0xFFE08A), H(0xB6F0B0), H(0xD3B0FF) };
-                                    float bh = 70 + Hash(i * 31 + s * 7 + k) * 40;
-                                    r.RoundRect(x + 24 + k * 33, sy - bh, 28, bh, 6, books[(k + s) % 5]);
-                                }
-                                r.Rect(x + 14, sy, 312, 16, H(0xB9775C));
-                            }
-                        }
-                        break;
-                    case Theme.Kitchen:
-                        if (pick == 0) Window(r, x, 260 + drop, 300, 300, false, time);
-                        else if (pick == 1)
-                        {
-                            r.RoundRect(x, 470 + drop, 360, 22, 9, H(0xD99A6C));
-                            Jar(r, x + 60, 470 + drop, H(0xFFB067)); Jar(r, x + 160, 470 + drop, H(0xFF7F9E)); Jar(r, x + 270, 470 + drop, H(0xA5E06A));
-                            r.RoundRect(x + 40, 260 + drop, 280, 22, 9, H(0xD99A6C));
-                            Jar(r, x + 110, 260 + drop, H(0xC9A0FF)); Jar(r, x + 230, 260 + drop, H(0xFFE066));
-                        }
-                        else if (pick == 2)
-                        {
-                            r.RoundRect(x, 330 + drop, 380, 14, 6, H(0x8FB8B0));
-                            for (int k = 0; k < 3; k++)
-                            {
-                                float px = x + 70 + k * 120, sw = Sin(time * 1.2f + k) * 4;
-                                r.Line(px, 344 + drop, px + sw, 420 + drop, 8, H(0x7A6A9A));
-                                r.Circle(px + sw, 465 + drop, 46 - k * 6, H(0xFF9FB6)); r.Circle(px + sw, 465 + drop, 32 - k * 5, H(0xE9728F));
-                            }
-                        }
-                        else
-                        {
-                            r.RoundRect(x, 620 + drop, 360, 320, 20, H(0xFFFFFF, 0.55f));
-                            r.RoundRect(x + 20, 645 + drop, 150, 270, 14, H(0x9ADBC9, 0.7f)); r.RoundRect(x + 190, 645 + drop, 150, 270, 14, H(0x9ADBC9, 0.7f));
-                        }
-                        break;
-                    case Theme.Bathroom:
-                        if (pick == 0) Window(r, x + 30, 250 + drop, 250, 260, false, time);
-                        else if (pick == 1)
-                        {
-                            r.Ellipse(x + 170, 420 + drop, 150, 190, H(0xFFB6D5)); r.Ellipse(x + 170, 420 + drop, 128, 168, H(0xD8F6FF));
-                            r.Line(x + 100, 350 + drop, x + 170, 280 + drop, 16, H(0xFFFFFF, 0.8f)); r.Line(x + 110, 410 + drop, x + 220, 300 + drop, 8, H(0xFFFFFF, 0.7f));
-                        }
-                        else if (pick == 2)
-                        {
-                            r.RoundRect(x + 40, 450 + drop, 260, 12, 6, H(0x9FB8E0));
-                            r.RoundRect(x + 70, 455 + drop, 90, 230, 16, H(0xFFB0C8)); r.RoundRect(x + 180, 455 + drop, 90, 190, 16, H(0xFFE08A));
-                        }
-                        break;
-                    case Theme.Garage:
-                        if (pick == 0) Window(r, x + 30, 240 + drop, 280, 220, true, time);
-                        else if (pick == 1)
-                        {
-                            r.RoundRect(x, 340 + drop, 380, 300, 22, H(0xE8C39A, 0.8f));
-                            r.Line(x + 70, 390 + drop, x + 70, 560 + drop, 22, H(0xFF8FA8)); r.RoundRect(x + 30, 380 + drop, 80, 46, 12, H(0x8C86B8));
-                            r.Line(x + 180, 400 + drop, x + 180, 570 + drop, 18, H(0x8C86B8)); r.Ring(x + 180, 390 + drop, 26, 16, H(0x8C86B8));
-                            r.Line(x + 270, 390 + drop, x + 270, 470 + drop, 24, H(0x7FD6C0)); r.Line(x + 270, 470 + drop, x + 270, 580 + drop, 10, H(0x8C86B8));
-                        }
-                        else if (pick == 2)
-                        {
-                            for (int s = 0; s < 3; s++)
-                            {
-                                float sy = 520 + s * 170 + drop;
-                                r.Rect(x, sy, 380, 18, H(0x6E5C97, 0.7f));
-                                r.RoundRect(x + 30, sy - 100, 110, 100, 12, H(0xFFB86B, 0.8f)); r.RoundRect(x + 170, sy - 75, 160, 75, 12, H(0x86C9F0, 0.8f));
-                            }
-                        }
-                        break;
-                    default:
-                        if (pick == 0) Window(r, x + 20, 180 + drop, 320, 330, true, time);
-                        else if (pick == 1)
-                        {
-                            r.RoundRect(x, floor - 200, 220, 200, 18, H(0x8A62B8, 0.7f)); r.RoundRect(x + 40, floor - 340, 170, 140, 18, H(0xA274C8, 0.7f));
-                            r.Rect(x + 96, floor - 200, 26, 200, H(0xFFD98A, 0.6f));
-                        }
-                        else if (pick == 2)
-                        {
-                            for (int k = 0; k < 4; k++)
-                            {
-                                float px = x + k * 110, len = 130 + Hash(i * 7 + k) * 190;
-                                float sw = Sin(time + k + i) * 10;
-                                r.Line(px, 0, px + sw, len + drop, 2, H(0xD9C8FF, 0.6f));
-                                r.Glow(px + sw, len + drop, 50, H(0xFFE88A, 0.5f));
-                                r.Star(px + sw, len + drop, 24, 5, 0.5f, Sin(time + k) * 0.2f, H(0xFFE88A));
-                            }
-                        }
-                        r.Line(x + 420, 0, x + 420, 1080, 40, H(0x3B2A6E, 0.55f));
-                        r.Line(x + 420, 160 + drop, x + 640, 0, 28, H(0x3B2A6E, 0.55f));
-                        break;
-                }
             }
-            if (theme == Theme.Living || theme == Theme.Garage || theme == Theme.Attic) FairyLights(r, camX * 0.55f, 115 + drop * 0.5f, time, w);
+            Room(r, theme, camX, drop, time);
+            if (theme == Theme.Living || theme == Theme.Attic) FairyLights(r, camX * 0.55f, 185 + drop * 0.5f, time, w);
 
             // soft floating bokeh
             for (int i = 0; i < 26; i++)
@@ -298,7 +182,7 @@ namespace RoombaGame
                 if (theme == Theme.Kitchen)
                 {
                     r.Rect(tx0, 0, tx1 - tx0, 60, i % 2 == 0 ? a : c);
-                    r.Rect(tx0, 60, tx1 - tx0, 90, i % 2 == 0 ? C.Shade(c, 0.88f) : C.Shade(a, 0.88f));
+                    r.Rect(tx0, 60, tx1 - tx0, 90, i % 2 == 0 ? H(0xF2A0B4) : H(0xF9DFD0));
                 }
                 else
                 {
@@ -306,10 +190,18 @@ namespace RoombaGame
                     r.RectV(tx0, 0, tx1 - tx0, b.H, col, C.Shade(col, 0.68f));
                     r.Rect(tx0, 0, 3, b.H, H(0x43305F, 0.3f));
                     if (theme == Theme.Living || theme == Theme.Attic) { r.Rect(tx0, 60 + (i % 3) * 22, tx1 - tx0, 3, H(0x43305F, 0.22f)); r.Circle((tx0 + tx1) / 2, 34, 4, H(0x43305F, 0.22f)); }
+                    if (theme == Theme.Bathroom)
+                    {
+                        r.Rect(tx0, 74, tx1 - tx0, 3, H(0xFFFFFF, 0.35f));
+                        if (i % 2 == 0 && tx1 - tx0 > 80) r.Quad(tx0 + 48, 14, tx0 + 66, 14, tx0 + 30, 70, tx0 + 12, 70, H(0xFFFFFF, 0.14f));
+                    }
+                    if (theme == Theme.Garage)
+                        for (int k = 0; k < 2; k++) r.Circle(Math.Max(tx0, Math.Min(tx1, i * tile + Hash(i * 3 + k) * tile)), 44 + Hash(i + k * 7) * 70, 3 + k, H(0x43305F, 0.25f));
                 }
             }
             r.Rect(x0, -2, x1 - x0, 12, lip);
             r.Rect(x0, -4, x1 - x0, 3, Ink);
+            if (theme == Theme.Garage) r.Rect(x0, 14, x1 - x0, 8, H(0xFFD447, 0.55f));
             if (b.Slippery)
             {
                 r.RectV(x0, -2, x1 - x0, 22, H(0x3A2E55, 0.9f), H(0x3A2E55, 0.4f));
@@ -319,7 +211,7 @@ namespace RoombaGame
 
         public static void BlockArt(Renderer r, Block b, Theme theme, float time, float left, float right)
         {
-            if (b.Style == Style.Floor) { FloorBlock(r, b, theme, left, right); return; }
+            if (b.Style == Style.Floor) { FloorBlock(r, b, theme, left, right); Rugs(r, b, theme, left, right); return; }
             if (b.Right < left - 60 || b.X > right + 60) return;
             float x = b.X, y = b.Y, w = b.W, h = b.H;
             if (b.Crumbles)
@@ -459,6 +351,9 @@ namespace RoombaGame
                         r.Circle(x + w * 0.28f, y + 14 + bounce, 6, H(0xFFFFFF));
                     }
                     break;
+                case Style.Goo:
+                    GooWall(r, b, time);
+                    break;
                 case Style.Gate:
                 case Style.BossGate:
                     Door(r, b, time);
@@ -591,7 +486,13 @@ namespace RoombaGame
                 r.Line(x, y, x, y + 46, 5, H(0xFFFFFF, 0.42f * (1 - k)));
                 if (i % 4 == 0) r.Sparkle(x, y - 12, 9, H(0xFFE6A0, 0.8f * (1 - k)));
             }
-            r.RectV(u.X, u.Y, u.W, u.H, H(0xFFD9A0, 0), H(0xFFD9A0, 0.24f));
+            r.RectH(u.X, u.Y, u.W / 2, u.H, H(0xFFD9A0, 0), H(0xFFD9A0, 0.17f));
+            r.RectH(u.X + u.W / 2, u.Y, u.W / 2, u.H, H(0xFFD9A0, 0.17f), H(0xFFD9A0, 0));
+            for (int i = 0; i < 3; i++)
+            {
+                float k = (time * 0.35f + i / 3f) % 1f, cx = u.X + u.W * (0.3f + 0.2f * i) + Sin(time * 2 + i) * 14;
+                r.Arc(cx, u.Y + u.H - k * u.H, 15, 2.2f, 6.6f, 4, H(0xFFFFFF, 0.45f * (1 - k)));
+            }
             r.RoundRect(u.X - 8, -12, u.W + 16, 16, 7, Ink);
             for (float x = u.X + 8; x < u.X + u.W - 8; x += 28) r.RoundRect(x, -9, 14, 9, 3, H(0xFFB36B));
         }
@@ -861,20 +762,7 @@ namespace RoombaGame
                         break;
                     }
                 case ItemKind.Chest:
-                    r.Glow(x, y - 40, 100, H(0xFFE066, it.Used ? 0.6f : 0.25f));
-                    r.RoundRect(x - 54, y - 58, 108, 58, 10, Ink); r.RoundRectV(x - 50, y - 54, 100, 52, 8, H(0xF6B36B), H(0xB5702F));
-                    if (it.Used)
-                    {
-                        r.RoundRect(x - 54, y - 108, 108, 30, 14, Ink); r.RoundRect(x - 50, y - 104, 100, 22, 10, H(0xE8994A));
-                        for (int i = 0; i < 7; i++) r.Orb(x - 36 + i * 12, y - 60 - (i % 3) * 7, 11, H(0xFFF3A0), H(0xE8A11E));
-                    }
-                    else
-                    {
-                        r.Fan(x, y - 54, 56, 38, 3.14159f, 6.28318f, Ink); r.Fan(x, y - 56, 50, 32, 3.14159f, 6.28318f, H(0xFFC57A));
-                        r.RoundRect(x - 15, y - 60, 30, 28, 7, Ink); r.RoundRect(x - 12, y - 57, 24, 22, 5, H(0xFFD447));
-                        r.Text("?", x, y - 62, 27, Ink, 0.5f, true);
-                    }
-                    r.Rect(x - 38, y - 54, 9, 52, H(0xFFD447)); r.Rect(x + 29, y - 54, 9, 52, H(0xFFD447));
+                    if (!it.Used) Chest(r, x, y, s.Level.Puzzles[it.Id].Solved, time); // used = picked up
                     break;
             }
         }
@@ -900,7 +788,7 @@ namespace RoombaGame
         public static void PuzzleBoard(Renderer r, Puzzle p, float time)
         {
             if (p.Solved) return;
-            float y = p.GateId == 0 ? -250 : -330;
+            float y = p.DisplayY;
             string eq = p.Equation();
             float w = r.TextWidth(eq, 56, true) + 70;
             float x = p.DisplayX + (p.Flash > 0 ? Sin(time * 60) * 10 : 0);

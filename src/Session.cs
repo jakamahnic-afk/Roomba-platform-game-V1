@@ -245,7 +245,7 @@ namespace RoombaGame
         /// <summary>Would ENTER do something useful with this item right now?</summary>
         public bool CanUse(Item it)
         {
-            if (it.Kind == ItemKind.Chest) return false;
+            if (it.Kind == ItemKind.Chest) return Level.Puzzles[it.Id].Solved;
             return it.Kind != ItemKind.Lock || Keys.Contains(it.Id);
         }
 
@@ -403,7 +403,7 @@ namespace RoombaGame
                 else if (d.Kind == DirtKind.Grime)
                 {
                     if (!P.Grounded || Math.Abs(P.Y - d.Y) >= 8 || Math.Abs(dx) >= d.Width / 2 + 40) continue;
-                    if (Bin >= Ab.BinCapacity) { if (Turbo) BinFull(); }
+                    if (Bin >= Ab.BinCapacity) BinFull();
                     else if (Turbo)
                     {
                         d.Scrub += dt * 0.9f;
@@ -413,7 +413,7 @@ namespace RoombaGame
                     else if (grimeCool <= 0)
                     {
                         grimeCool = 6;
-                        ShowToast("Stuck grime!  HOLD DOWN to turbo-suck it off.");
+                        ShowToast("Grime seals the way!  HOLD DOWN to turbo-suck it off.");
                     }
                 }
                 else if (d.Kind == DirtKind.Stain && Ab.Water && P.Grounded && Math.Abs(P.Y - d.Y) < 8 && Math.Abs(dx) < d.Width / 2 + 30)
@@ -439,7 +439,7 @@ namespace RoombaGame
             Remaining--;
             CleanWeight += Weight(d);
             DirtPoints += d.Points;
-            Bin += d.Units;
+            Bin = Math.Min(Ab.BinCapacity, Bin + d.Units);
             uint col = d.Kind == DirtKind.Crumb ? C.Hex(0xD89A4E) : d.Kind == DirtKind.Web ? C.Hex(0xEDF2FF) : d.Kind == DirtKind.Stain ? C.Hex(0x8FDFFF) : d.Kind == DirtKind.Grime ? C.Hex(0x6B4A70) : C.Hex(0xB9B4AA);
             int n = d.Kind == DirtKind.Pile || d.Kind == DirtKind.Grime ? 14 : 4;
             for (int i = 0; i < n && Particles.Count < 700; i++)
@@ -454,6 +454,14 @@ namespace RoombaGame
             Happy = Math.Max(Happy, d.Points > 10 ? 0.8f : 0.3f);
             if (d.Points > 10) Pop(d.X, d.Y - 30, "+" + d.Points, C.White, 30);
             if (suckCool <= 0) { Audio.Play(d.Units > 0 ? Sfx.Suck : Sfx.Pickup, 0.6f); suckCool = 0.06f; }
+            if (d.GateId != 0)
+            {
+                Level.OpenGate(d.GateId);
+                Audio.Play(Sfx.Door);
+                AddShake(7);
+                for (int i = 0; i < 12; i++) Burst(d.X + 70, -40 - i * 75, C.Hex(0xA06AD8), 3, 260, 13);
+                ShowToast("The goo wall melts away!");
+            }
             if (Remaining == 8) ShowToast("Only 8 dirty spots left - follow the arrow!");
         }
 
@@ -769,8 +777,21 @@ namespace RoombaGame
                     PickNumber(Level.Puzzles[it.Id], it);
                     break;
                 case ItemKind.Chest:
-                    ShowToast("The chest has a number lock:  " + Level.Puzzles[it.Id].Equation());
-                    Audio.Play(Sfx.Denied);
+                    if (!Level.Puzzles[it.Id].Solved)
+                    {
+                        ShowToast("The chest has a number lock:  " + Level.Puzzles[it.Id].Equation());
+                        Audio.Play(Sfx.Denied);
+                        break;
+                    }
+                    it.Used = true; // picked up
+                    PuzzlePoints += 1000;
+                    Battery = Ab.MaxBattery;
+                    Happy = 1.5f;
+                    Audio.Play(Sfx.Clean);
+                    Burst(it.X, it.Y - 50, C.Gold, 50, 600, 13);
+                    Cheer(it.X, it.Y - 60, 3, 16, 320, 16);
+                    Pop(it.X, it.Y - 130, "+1000", C.Gold, 52);
+                    ShowToast("Treasure!  +1000 points and a full battery.");
                     break;
             }
         }
@@ -819,10 +840,8 @@ namespace RoombaGame
             }
             else
             {
-                PuzzlePoints += 1000;
-                Battery = Ab.MaxBattery;
-                foreach (var it in Level.Items) if (it.Kind == ItemKind.Chest && it.Id == pz.Id) { it.Used = true; Burst(it.X, it.Y - 50, C.Gold, 50, 600, 13); Pop(it.X, it.Y - 130, "+1000", C.Gold, 52); }
-                ShowToast("Correct!  " + pz.Equation() + "  -  treasure and a full battery!");
+                Audio.Play(Sfx.Switch);
+                ShowToast("Correct!  " + pz.Equation() + "  -  the chest is open. Go and pick it up!");
             }
         }
 

@@ -91,7 +91,7 @@ namespace RoombaGame
                 case DirtKind.Pile: d.Units = 4; d.Points = 40; break;
                 case DirtKind.Web: d.Units = 0; d.Points = 60; break;
                 case DirtKind.Stain: d.Units = 0; d.Points = 60; break;
-                case DirtKind.Grime: d.Units = 4; d.Points = 80; break;
+                case DirtKind.Grime: d.Units = 20; d.Points = 80; break;
                 default: d.Units = 1; d.Points = 10; break;
             }
             L.Dirt.Add(d);
@@ -113,8 +113,33 @@ namespace RoombaGame
         public void Web(float x, float h) { AddDirt(DirtKind.Web, x, -h, 0); }
         public void Stain(float x, float h, float w) { AddDirt(DirtKind.Stain, x, -h, w); }
 
-        /// <summary>Stuck dirt that only turbo suction removes. Must lie on the floor or on solid furniture.</summary>
-        public void Grime(float x) { AddDirt(DirtKind.Grime, x, 0, 100); }
+        /// <summary>Stuck floor dirt that only turbo suction removes. It holds up a goo wall, floor to ceiling,
+        /// that closes the way until it is gone. Nothing may reach into the wall's strip, x + 40 to x + 100.</summary>
+        public void Grime(float x)
+        {
+            AddDirt(DirtKind.Grime, x, 0, 100);
+            var wall = Add(x + 40, Level.CeilingY, 60, -Level.CeilingY, Style.Goo, false);
+            wall.GateId = L.Dirt[L.Dirt.Count - 1].GateId = 200 + L.Dirt.Count;
+        }
+
+        /// <summary>Raises a lock's sum banner until it hides no shelf, dirt or item.</summary>
+        private void PlaceBanner(Puzzle p)
+        {
+            float half = 90 + 50 * p.Count;
+            p.DisplayY = p.GateId == 0 ? -250 : -330;
+            while (p.DisplayY > -600 && Hides(p.DisplayX - half, p.DisplayY - 55, p.DisplayX + half, p.DisplayY + 81)) p.DisplayY -= 10;
+        }
+
+        private bool Hides(float x0, float y0, float x1, float y1)
+        {
+            foreach (var b in L.Blocks)
+                if (b.Style != Style.Floor && b.GateId == 0 && b.X < x1 && b.Right > x0 && b.Y < y1 && b.Bottom > y0) return true;
+            foreach (var d in L.Dirt)
+                if (d.X + 30 > x0 && d.X - 30 < x1 && d.Y + 30 > y0 && d.Y - 30 < y1) return true;
+            foreach (var it in L.Items)
+                if (it.X + 45 > x0 && it.X - 45 < x1 && it.Y > y0 && it.Y - 110 < y1) return true;
+            return false;
+        }
 
         private Item AddItem(ItemKind kind, float x, float h, int id)
         {
@@ -176,6 +201,7 @@ namespace RoombaGame
             Ledge(L.ArenaX + 1420, 170, 300, Style.Shelf);
             if (L.Number >= 3) Ledge(L.ArenaX + 800, 380, 320, Style.Shelf);
             BuildFloor();
+            foreach (var p in L.Puzzles) PlaceBanner(p);
             L.BuildIndex();
             return L;
         }
@@ -231,8 +257,8 @@ namespace RoombaGame
             b.Sign(820, "Drive over dirt to vacuum it up. Every last speck must go!");
             b.On(b.Ledge(1050, 130, 320, Style.Table), DirtKind.Crumb, 5);
             b.Pile(1550, 0);
-            b.Sign(1190, "Purple GRIME is stuck fast! Stand on it and HOLD DOWN for turbo suction.");
-            b.Grime(1300); b.Grime(8450); b.Grime(14000);
+            b.Sign(1190, "Purple GRIME seals the way! Stand on it and HOLD DOWN for turbo suction.");
+            b.Grime(1340); b.Grime(8480); b.Grime(14000);
             // sofa and cushions
             b.On(b.Solid(1850, 120, 520, Style.Sofa), DirtKind.Dust, 7);
             b.On(b.Ledge(1720, 280, 220, Style.Shelf), DirtKind.Crumb, 3);
@@ -333,7 +359,7 @@ namespace RoombaGame
             b.Crumbs(450, 1700, 0, 14);
             b.On(b.Ledge(850, 160, 320, Style.Counter), DirtKind.Crumb, 5);
             b.Foe(EnemyKind.Ant, 1300, 0); b.Foe(EnemyKind.Ant, 1650, 0);
-            b.Grime(1150); b.Grime(8340); b.Grime(11550); b.Grime(12350);
+            b.Grime(1150); b.Grime(8310); b.Grime(11600); b.Grime(12350);
             // stove tops
             b.Sign(1780, "Watch the stove flames! They sputter just before they flare.");
             b.On(b.Solid(1950, 150, 620, Style.Counter), DirtKind.Crumb, 8);
@@ -426,7 +452,7 @@ namespace RoombaGame
             b.On(b.Ledge(800, 310, 300, Style.Tile), DirtKind.Crumb, 5);
             b.On(b.Ledge(1300, 560, 320, Style.Shelf), DirtKind.Dust, 5);
             b.Foe(EnemyKind.Bubble, 1200, 250); b.Foe(EnemyKind.Lint, 1750, 0);
-            b.Grime(1550); b.Grime(4100); b.Grime(8050); b.Grime(11550);
+            b.Grime(1590); b.Grime(4100); b.Grime(8050); b.Grime(11550);
             // bathtub
             b.Sign(2000, "Cross the bath: bounce on the bubbles or ride the raft.");
             b.Solid(2200, 130, 100, Style.Tub);
@@ -518,7 +544,7 @@ namespace RoombaGame
             b.Sign(1550, "Cobwebs can only be cleaned by shooting them.");
             b.Web(1820, 420);
             b.Foe(EnemyKind.Toy, 1650, 0); b.Foe(EnemyKind.Rat, 2050, 0);
-            b.Grime(1950); b.Grime(6300); b.Grime(8750); b.Grime(12750); b.Grime(17150);
+            b.Grime(1950); b.Grime(6300); b.Grime(8790); b.Grime(12830); b.Grime(17150);
             // the car
             b.Solid(2300, 150, 760, Style.Car);
             b.Box(2470, 300, 400, 150, Style.Car);
@@ -620,7 +646,7 @@ namespace RoombaGame
             b.On(b.Ledge(1400, 580, 300, Style.Beam), DirtKind.Crumb, 4);
             b.Web(2100, 700);
             b.Foe(EnemyKind.Ghost, 1500, 350); b.Foe(EnemyKind.Bat, 1900, 650);
-            b.Grime(1700); b.Grime(4650); b.Grime(7500); b.Grime(14100); b.Grime(18150);
+            b.Grime(1700); b.Grime(4650); b.Grime(8150); b.Grime(14120); b.Grime(17990);
             // holes in the floor
             b.Sign(2060, "Rotten floorboards. Jump, jump again, then hold UP to glide.");
             b.Pit(2350, 650, HazardKind.Void);

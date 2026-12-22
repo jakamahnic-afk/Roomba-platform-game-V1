@@ -209,8 +209,16 @@ namespace RoombaGame
             Console.WriteLine("Level {0} '{1}': length {2}, {3} dirty spots, {4} bin units, {5} pests", number, level.Name, (int)length, level.Dirt.Count, units, level.Enemies.Count);
             foreach (var pz in level.Puzzles)
                 if (pz.Solution() == null) { Console.WriteLine("  FAIL: number lock {0} ({1} with {2}) has no solution", pz.Id, pz.Target, pz.Count); return false; }
+            foreach (var wall in level.Dirt)
+            {
+                if (wall.GateId == 0) continue;
+                float dock = 0;
+                foreach (var it in level.Items) if (it.Kind == ItemKind.Dock && it.X < wall.X && it.X > dock) dock = it.X;
+                int load = 0;
+                foreach (var d in level.Dirt) if (d != wall && d.X > dock && d.X < wall.X + 40) load += d.Units;
+                if (load >= ab.BinCapacity) { Console.WriteLine("  FAIL: the bin ({0}) is already full ({1}) at the goo wall x={2}, dock before it at {3}", ab.BinCapacity, load, (int)wall.X, (int)dock); return false; }
+            }
             Freeze(level);
-
             var targets = new List<Target>();
             foreach (var d in level.Dirt) { var t = new Target(); t.Dirt = d; targets.Add(t); }
             foreach (var it in level.Items)
@@ -228,9 +236,11 @@ namespace RoombaGame
             {
                 var wanted = new List<Target>();
                 bool binBlocked = false;
-                foreach (var t in targets)
+                float wallAt = float.MaxValue;
+                foreach (var d in level.Dirt) if (d.GateId != 0 && !d.Cleaned) wallAt = Math.Min(wallAt, d.X + 100);                foreach (var t in targets)
                 {
                     if (t.Done) continue;
+                    if ((t.Dirt != null ? t.Dirt.X : t.Item.X) > wallAt) continue;
                     if (t.Dirt != null && t.Dirt.Units > 0 && bin >= ab.BinCapacity) { binBlocked = true; continue; }
                     wanted.Add(t);
                 }
@@ -279,7 +289,12 @@ namespace RoombaGame
                     {
                         if (t.Done || !Reaches(level, ab, state, t, bin, keys, 0)) continue;
                         t.Done = true;
-                        if (t.Dirt != null) { bin += t.Dirt.Units; t.Dirt.Cleaned = true; continue; }
+                        if (t.Dirt != null)
+                        {
+                            bin = Math.Min(ab.BinCapacity, bin + t.Dirt.Units); t.Dirt.Cleaned = true;
+                            if (t.Dirt.GateId != 0) level.OpenGate(t.Dirt.GateId);
+                            continue;
+                        }
                         var it = t.Item;
                         if (it.Kind == ItemKind.Key) keys.Add(it.Id);
                         else if (it.Kind == ItemKind.Switch || it.Kind == ItemKind.Lock) { level.OpenGate(it.Id); seconds += 1; }
@@ -523,7 +538,7 @@ namespace RoombaGame
             idle.UseP = true; wait(0.5f); app.Update(App.Step, idle); idle.UseP = false; wait(0.4f); idle.UseP = true; app.Update(App.Step, idle); idle.UseP = false; wait(1.2f); shot("81_loss");
             app.StartLevel(5); app.Session.P = PState.At(4780, 0); app.Session.BannerTime = 0; wait(1.5f); shot("82_return");
 
-            app.StartLevel(1); app.Session.BannerTime = 0; app.Session.P = PState.At(1120, 0); wait(0.9f); shot("83_grime");
+            app.StartLevel(1); app.Session.BannerTime = 0; app.Session.P = PState.At(1340, 0); wait(0.9f); shot("83_grime");
             for (int i = 0; i < MiniGame.Count; i++)
             {
                 app.StartRun("TESTER");
@@ -539,7 +554,15 @@ namespace RoombaGame
             app.StartLevel(1); app.Session.BannerTime = 0; app.Session.Keys.Add(3); app.Session.P = PState.At(3960, 0); wait(0.9f); shot("86_base_key");
             app.StartLevel(1); app.Session.BannerTime = 0; app.Session.P = PState.At(4200, 0); wait(0.9f); shot("86b_base");
             app.StartLevel(1); app.Session.BannerTime = 0; app.Session.P = PState.At(9480, 0); wait(0.9f); shot("87_cola");
-            app.StartLevel(1); app.Session.BannerTime = 0; app.Session.P = PState.At(8385, 0); idle.Down = true; wait(0.55f); shot("88_grime_tug"); idle.Down = false;
+            app.StartLevel(1); app.Session.BannerTime = 0; app.Session.P = PState.At(8478, 0); idle.Down = true; wait(0.55f); shot("88_grime_tug"); wait(0.85f); shot("88b_wall_melting"); idle.Down = false;
+            app.StartLevel(1); app.Session.BannerTime = 0; app.Session.P = PState.At(6350, 0); wait(0.9f); shot("89_chest_banner");
+            app.StartLevel(1); app.Session.BannerTime = 0; app.Session.Level.Puzzles[0].Solved = true; app.Session.P = PState.At(6560, 0); wait(0.9f); shot("89b_chest_open");
+            for (int n = 1; n <= 2; n++)
+            {
+                app.StartLevel(n); app.Session.BannerTime = 0; app.Session.SkipScene();
+                foreach (var d in app.Session.Level.Dirt) d.Cleaned = true; app.Session.Remaining = 0;
+                app.Session.P = PState.At(n == 1 ? 700 : 500, 0); wait(2.4f); shot("93_spotless" + n);
+            }
             app.StartRun("TESTER");
             app.Session.DirtPoints = 2100; app.Session.Time = 260;
             app.FinishLevel(); wait(3.2f); shot("90_summary");

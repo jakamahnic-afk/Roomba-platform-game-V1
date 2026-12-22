@@ -25,13 +25,15 @@ namespace RoombaGame
         {
             var level = s.Level;
             float shakeX = s.Shake > 0 ? Sin(time * 90) * s.Shake : 0, shakeY = s.Shake > 0 ? Sin(time * 71) * s.Shake * 0.6f : 0;
-            Art.Background(r, level.Theme, s.CamX, s.CamY, time);
+            Art.Background(r, level.Theme, s.CamX, s.CamY, time, s.CleanPercent / 100f);
             r.SetCamera(s.CamX + shakeX, s.CamY + shakeY, 1);
             float left = s.CamX - 40, right = s.CamX + r.ViewW + 40;
 
             foreach (var h in level.Hazards)
                 if (h.Kind != HazardKind.Fire && h.Kind != HazardKind.Cola && h.X < right && h.X + h.W > left) Art.HazardArt(r, h, s.Time, time);
             foreach (var u in level.Updrafts) if (u.X < right && u.X + u.W > left) Art.VentArt(r, u, time);
+            foreach (var b in level.Blocks) Art.Shadow(r, b, left, right); // furniture stands out from the wall
+            foreach (var m in level.Movers) Art.Shadow(r, m.Block, left, right);
             foreach (var b in level.Blocks) Art.BlockArt(r, b, level.Theme, time, left, right);
             foreach (var h in level.Hazards) // a spill lies on top of the floorboards, under the raft
                 if (h.Kind == HazardKind.Cola && h.X - 120 < right && h.X + h.W + 80 > left) Art.HazardArt(r, h, s.Time, time);
@@ -86,6 +88,9 @@ namespace RoombaGame
             foreach (var t in s.Texts)
                 r.Fancy(t.Text, t.X, t.Y, t.Size, C.Alpha(C.White, Math.Min(1, t.Life * 2)), C.Alpha(t.Color, Math.Min(1, t.Life * 2)), C.Alpha(Art.Ink, Math.Min(1, t.Life * 2)), 0.5f);
 
+            r.ResetCamera();
+            Art.Vignette(r, level.Theme);
+            r.SetCamera(s.CamX + shakeX, s.CamY + shakeY, 1);
             if (s.Near != null && s.DeadTimer <= 0 && s.Scene == SceneKind.None) Prompt(r, s, time);
             r.ResetCamera();
         }
@@ -100,6 +105,7 @@ namespace RoombaGame
                 case ItemKind.Lock: return s.Keys.Contains(it.Id) ? "Unlock" : "Locked";
                 case ItemKind.Sock: return "Pick up sock";
                 case ItemKind.Battery: return "Pick up battery";
+                case ItemKind.Chest: return s.Level.Puzzles[it.Id].Solved ? "Pick up treasure" : "Look";
                 case ItemKind.Upgrade: return s.Level.Number >= Levels.Count ? "Claim trophy" : "Take upgrade";
                 case ItemKind.Number: return it.Used ? "Take back " + it.Value : "Add " + it.Value;
                 default: return "Look";
@@ -159,7 +165,10 @@ namespace RoombaGame
             // cleanliness
             float cx = w / 2;
             Panel(r, cx - 330, 22, 660, 112);
-            r.Text("LEVEL " + s.Level.Number + "  -  " + s.Level.Name, cx, 30, 30, ink, 0.5f, false);
+            // near a number puzzle the sum takes the title's place, so it never covers a shelf in the room
+            var pz = s.ActivePuzzle();
+            if (pz == null) r.Text("LEVEL " + s.Level.Number + "  -  " + s.Level.Name, cx, 30, 30, ink, 0.5f, false);
+            else r.Text((pz.GateId == 0 ? "BONUS CHEST:  " : "NUMBER LOCK:  ") + pz.Equation(), cx, 29, 32, pz.Flash > 0 ? C.Red : C.Hex(0x7A3FD0), 0.5f, false);
             float pct = s.CleanPercent / 100f;
             r.RoundRect(cx - 300, 76, 600, 40, 20, C.Hex(0xD9D0EC));
             r.RoundRectV(cx - 300, 76, Math.Max(40, 600 * pct), 40, 20, C.Hex(0xBFF6FF), pct >= 1 ? C.Hex(0x2FC46E) : C.Hex(0x35A8F0));
@@ -193,17 +202,6 @@ namespace RoombaGame
                 float k = s.Boss.HP / s.Boss.MaxHP;
                 if (k > 0) r.RoundRectV(bx, by, Math.Max(42, bw * k), 42, 21, C.Hex(0xFFB6D9), C.Hex(0xE8456A));
                 r.Shadow(s.Boss.Name, cx, by + 1, 32, C.White, 0.5f, false);
-            }
-
-            // active number puzzle
-            var pz = s.ActivePuzzle();
-            if (pz != null)
-            {
-                string line = (pz.GateId == 0 ? "BONUS CHEST:  " : "NUMBER LOCK:  ") + pz.Equation();
-                float pw = r.TextWidth(line, 36, false) + 60;
-                float py = s.BossActive ? 210 : 150;
-                Panel(r, cx - pw / 2, py, pw, 62);
-                r.Text(line, cx, py + 7, 36, pz.Flash > 0 ? C.Red : C.Hex(0x7A3FD0), 0.5f, false);
             }
 
             if (s.NearSign != null && s.DeadTimer <= 0 && !s.Complete) SignBubble(r, s.NearSign.Text, w);

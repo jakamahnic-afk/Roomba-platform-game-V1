@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace RoombaGame
 {
-    internal enum Style { Floor, Wood, Sofa, Shelf, Table, Counter, Drawer, Fridge, Tile, Tub, Soap, Pipe, Washer, Metal, Tire, Car, Book, Beam, Cushion, Bubble, Gate, BossGate }
+    internal enum Style { Floor, Wood, Sofa, Shelf, Table, Counter, Drawer, Fridge, Tile, Tub, Soap, Pipe, Washer, Metal, Tire, Car, Book, Beam, Cushion, Bubble, Gate, BossGate, Goo }
     internal enum Theme { Living, Kitchen, Bathroom, Garage, Attic }
     internal enum HazardKind { Water, Fire, Oil, Void, Cola }
     internal enum DirtKind { Dust, Crumb, Pile, Web, Stain, Grime }
@@ -61,6 +61,7 @@ namespace RoombaGame
         public int Units, Points;
         public float Width, Scrub;
         public int Seed;
+        public int GateId;      // grime: the goo wall it holds up
         public bool Vacuumable { get { return Kind == DirtKind.Dust || Kind == DirtKind.Crumb || Kind == DirtKind.Pile; } }
         public float Radius { get { return Kind == DirtKind.Pile ? 22 : 9; } }
     }
@@ -80,7 +81,7 @@ namespace RoombaGame
     {
         public int Id, Target, Count;
         public int GateId;        // 0 = bonus chest instead of a door
-        public float DisplayX;    // where the sum is shown
+        public float DisplayX, DisplayY; // where the sum is shown
         public bool Solved;
         public float Flash;       // > 0 just after a wrong answer
         public readonly List<Item> Tiles = new List<Item>();
