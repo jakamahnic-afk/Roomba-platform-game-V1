@@ -2,6 +2,10 @@
 
 A full-screen 2D platform game for Windows. Five levels, five bosses, four bonus stages, one small vacuum cleaner.
 
+![Title screen with the Roomba, a dust bunny and the main menu](screenshots/title.png)
+
+![Level 1, the living room: the Roomba next to a purple grime blob that holds up a goo wall](screenshots/living-room.png)
+
 ## Get it and play
 
 You need 64-bit Windows 10 or 11. Nothing to install.
