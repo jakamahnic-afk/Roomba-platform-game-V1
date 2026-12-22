@@ -4,7 +4,13 @@ A full-screen 2D platform game for Windows. Five levels, five bosses, four bonus
 
 ## Get it and play
 
-You need 64-bit Windows 10 or 11. Nothing to install: the C# compiler that builds the game is part of Windows.
+You need 64-bit Windows 10 or 11. Nothing to install.
+
+**Just want to play?** [Download RoombaCleanUp.exe](https://github.com/jakamahnic-afk/Roomba-platform-game-V1/releases/latest/download/RoombaCleanUp.exe),
+put it in a folder of its own (scores are saved next to it) and double-click it.
+It is not code-signed, so Windows may say "Windows protected your PC": choose **More info**, then **Run anyway**.
+
+**Or build it yourself.** The C# compiler that builds the game is part of Windows.
 
 1. Get the code: `git clone https://github.com/jakamahnic-afk/Roomba-platform-game-V1.git`,
    or on GitHub choose **Code > Download ZIP** and extract it (git is not needed for this).
