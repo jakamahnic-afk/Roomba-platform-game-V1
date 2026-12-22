@@ -1,0 +1,10 @@
+# build output (run build.bat to make it)
+*.exe
+
+# the player's own score log and crash log
+scores.csv
+scores.csv.*
+error.log
+
+# local working notes
+PROGRESS.md
