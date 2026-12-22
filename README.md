@@ -2,9 +2,18 @@
 
 A full-screen 2D platform game for Windows. Five levels, five bosses, four bonus stages, one small vacuum cleaner.
 
-## Play
+## Get it and play
 
-Run `build.bat` once, then double-click `RoombaCleanUp.exe`. Nothing needs installing.
+You need 64-bit Windows 10 or 11. Nothing to install: the C# compiler that builds the game is part of Windows.
+
+1. Get the code: `git clone https://github.com/jakamahnic-afk/Roomba-platform-game-V1.git`,
+   or on GitHub choose **Code > Download ZIP** and extract it (git is not needed for this).
+2. In that folder, double-click `build.bat`. It creates `RoombaCleanUp.exe`.
+   If you downloaded the ZIP, Windows may first ask you to confirm that you want to run it.
+3. Double-click `RoombaCleanUp.exe`.
+
+If no exe appears, open Command Prompt in the folder and run `build.bat` there, so the error stays on screen.
+Close the game before building again.
 
 ## Controls
 
@@ -50,13 +59,17 @@ Each level has one lock on a door and one on a bonus chest, plus three golden so
 Every run is logged to `scores.csv` next to the exe (one row per run, with the score of each level and bonus stage).
 The title screen offers "Continue" for an unfinished run, and "High scores" lists the best runs.
 
-## Build
+## For developers
 
-Run `build.bat`. It uses the C# compiler that ships with Windows (.NET Framework 4), so nothing needs installing.
+The game is built by `build.bat` from the files in `src\` (C# 5, .NET Framework 4).
+The test switches need a console build so their output shows. In Command Prompt, in the project folder:
 
-Developer switches (build as a console program to see the output):
+```bat
+"%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /platform:x64 /optimize+ /out:RoombaTest.exe /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll src\*.cs
+.\RoombaTest.exe --minitest
+```
 
-- `--validate [level]` - a bot plays the levels with the real physics and checks everything is reachable
+- `--validate [level]` - a bot plays the levels with the real physics and checks everything is reachable (takes several minutes)
 - `--bosstest` - checks every boss can be beaten
 - `--minitest` - plays the bonus stages to the end and checks the maze
 - `--screenshots <folder>` - renders the screens to PNG files
